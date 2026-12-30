@@ -1,0 +1,17 @@
+SHITSUJI: INSTALLING
+
+You need an Apple Silicon Mac (M1 or later) with macOS 26 or newer.
+It does not run on iPhone, iPad or Intel Macs.
+
+1. Drag Shitsuji into the Applications folder next to it.
+2. Open it from Applications. macOS will say it can't verify the developer; click "Done"
+   (don't move it to the Trash).
+3. In System Settings > Privacy & Security, scroll to the bottom, click "Open Anyway" next to
+   Shitsuji and confirm. You only do this once.
+4. In the app, go to Settings > Models and download two models:
+   - Whisper Turbo (0.9 GB): turns speech into text
+   - One language model: Qwen3.5 4B (2.7 GB) for 8 GB of memory, Qwen3.5 9B (5.7 GB) for 16 GB and up
+5. Allow microphone and system audio access when you make your first recording.
+
+Audio, text and summaries stay on your Mac unless you choose AssemblyAI or a cloud model yourself.
+Remember to tell people that you are recording.

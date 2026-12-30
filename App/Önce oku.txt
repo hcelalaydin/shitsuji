@@ -1,0 +1,18 @@
+SHITSUJI — KURULUM
+
+Gerekenler: Apple Silicon işlemcili Mac (M1 ve sonrası), macOS 26 ya da üstü.
+iPhone, iPad ve Intel Mac'te çalışmaz.
+
+1. Shitsuji'yi yandaki Applications klasörüne sürükle.
+2. Uygulamalar'dan aç. macOS geliştiriciyi tanımadığını söyleyip açmayacak; "Bitti"ye bas
+   (Çöp Kutusu'na taşıma).
+3. Sistem Ayarları > Gizlilik ve Güvenlik'te en alta in, Shitsuji'nin yanındaki
+   "Yine de Aç"a bas ve onayla. Bu yalnızca ilk açılışta gerekir.
+4. Uygulama İngilizce açılır; Türkçe için Settings > General > Language. Sonra Ayarlar > Modeller'den iki model indir:
+   - Whisper Turbo (0,9 GB): konuşmayı yazıya döker
+   - Bir dil modeli: 8 GB bellekte Qwen3.5 4B (2,7 GB), 16 GB ve üstünde Qwen3.5 9B (5,7 GB)
+5. İlk kayıtta mikrofon ve sistem sesi izinlerini ver.
+
+Ses, yazı ve özet Mac'inde kalır; AssemblyAI'ı ya da bir bulut modelini kendin seçmedikçe
+dışarı gönderilmez.
+Toplantıdakilere kayıt aldığını söylemeyi unutma.
