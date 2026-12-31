@@ -9,8 +9,9 @@ struct ShelfView: View {
     @Environment(Desk.self) private var desk
     @Environment(Prefs.self) private var prefs
     @State private var query = Shot.query
-
-    struct Hit { var lines: [Utterance]; var transcript: Transcript? }
+    /// Sonuçları gelmiş son arama; yazarken önceki sonuçlar yerinde kalır.
+    @State private var asked = ""
+    @State private var found: [UUID: [Scout.Hit]] = [:]
 
     private var months: [(String, [Record])] {
         let f = Date.FormatStyle(locale: Lang.locale).month(.wide).year()
@@ -22,12 +23,15 @@ struct ShelfView: View {
         return out
     }
     private func matches(_ r: Record) -> Bool {
-        guard query.count > 1 else { return true }
-        return r.title.localizedStandardContains(query) || !hits(r).isEmpty
+        asked.isEmpty || r.title.localizedStandardContains(asked) || found[r.id] != nil
     }
-    private func hits(_ r: Record) -> [Utterance] {
-        guard query.count > 1 else { return [] }
-        return store.transcript(r.id)?.utterances.filter { $0.text.localizedStandardContains(query) } ?? []
+    private func search() async {
+        guard query.count > 1 else { asked = ""; found = [:]; return }
+        try? await Task.sleep(for: .milliseconds(150))          // yazmayı bitirsin
+        guard !Task.isCancelled else { return }
+        let q = query, hits = await Scout.shared.find(q, in: store.records.map { ($0.id, store.file($0.id, "transcript.json")) })
+        guard !Task.isCancelled else { return }
+        found = hits; asked = q
     }
 
     var body: some View {
@@ -37,17 +41,17 @@ struct ShelfView: View {
                     if store.records.isEmpty { Empty() }
                     else {
                         header
-                        if prefs.byProject, query.count < 2 { ProjectShelf(open: open, enter: enter) } else {
-                        let first = query.count > 1 ? nil : store.records.first?.id
+                        if prefs.byProject, asked.isEmpty { ProjectShelf(open: open, enter: enter) } else {
+                        let months = months, first = asked.isEmpty ? store.records.first?.id : nil
                         let longest = min(9_000, store.records.map(\.duration).max() ?? 1)
                         ForEach(months, id: \.0) { m in
                             Text(m.0).font(.label(13, .semibold)).foregroundStyle(Tone.soft).padding(.top, 18).padding(.bottom, 14)
                             ForEach(m.1) { r in
-                                Strip(r: r, hero: r.id == first, share: 0.22 + 0.78 * (min(r.duration, longest) / longest).squareRoot(), hits: hits(r), query: query) { open(r.id) }
+                                Strip(r: r, hero: r.id == first, share: 0.22 + 0.78 * (min(r.duration, longest) / longest).squareRoot(), hits: found[r.id] ?? [], query: asked) { open(r.id) }
                                     .padding(.bottom, r.id == first ? 40 : 30)
                             }
                         }
-                        if months.isEmpty { Text(L("“\(query)” hiçbir kayıtta geçmiyor.", "Nobody said “\(query)” in any recording.")).foregroundStyle(Tone.soft).padding(.top, 40) }
+                        if months.isEmpty { Text(L("“\(asked)” hiçbir kayıtta geçmiyor.", "Nobody said “\(asked)” in any recording.")).foregroundStyle(Tone.soft).padding(.top, 40) }
                         }
                     }
                 }
@@ -58,6 +62,7 @@ struct ShelfView: View {
             RecordButton().padding(.bottom, 26)
         }
         .task { Projects.shared.refresh() }
+        .task(id: "\(store.version) \(query)") { await search() }
     }
 
     private var header: some View {
@@ -80,7 +85,7 @@ struct ShelfView: View {
 }
 
 private struct Strip: View {
-    var r: Record, hero: Bool, share: Double, hits: [Utterance], query: String
+    var r: Record, hero: Bool, share: Double, hits: [Scout.Hit], query: String
     var open: () -> Void
     @Environment(Store.self) private var store
     @Environment(Pipeline.self) private var pipe

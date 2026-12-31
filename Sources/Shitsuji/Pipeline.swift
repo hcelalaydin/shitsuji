@@ -167,9 +167,10 @@ final class Pipeline {
             try keep(id, work)
             t = try await Assembly(key: key).transcribe(work.appending(path: "pair.m4a"), job: j, progress: report(L("AssemblyAI dinliyor", "AssemblyAI is transcribing"), 0.2, 0.75))
         } else {
-            guard ModelRoom.shared.current(.ears) != nil, FileManager.default.fileExists(atPath: store.models.appending(path: Engine.voice.file).path) else {
+            guard ModelRoom.shared.current(.ears) != nil else {
                 throw Sound.Failure(L("Dinleme modeli yok. Ayarlar → Modeller'den indir ya da AssemblyAI'ı seç.", "No speech model. Download one in Settings → Models or choose AssemblyAI."))
             }
+            if !FileManager.default.fileExists(atPath: store.models.appending(path: Engine.voice.file).path) { try await ModelRoom.shared.companions() }
             try await ear(j, ["clean": (L("Yankı temizleniyor", "Removing echo"), 0.02, 0.1), "listen": (L("Dinleniyor", "Transcribing"), 0.1, 0.62), "who": (L("Sesler ayrılıyor", "Separating speakers"), 0.62, 0.66)])
             try keep(id, work)
             t = try JSONDecoder().decode(EarOutput.self, from: Data(contentsOf: work.appending(path: "result.json"))).transcript

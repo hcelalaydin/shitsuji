@@ -36,7 +36,7 @@ final class Store {
     @ObservationIgnored private var summaries: [UUID: Summary?] = [:]
     @ObservationIgnored private var profiles: [UUID: Profile?] = [:]
     /// Disk okumasından sonra görünümler tazelensin diye.
-    private var version = 0
+    private(set) var version = 0
 
     init() {
         let base = ProcessInfo.processInfo.environment["SHITSUJI_HOME"].map { URL(fileURLWithPath: $0) }
@@ -127,6 +127,32 @@ final class Store {
             v[i].voice = zip(old, voice).map { $0 * 0.7 + $1 * 0.3 }
         } else { v.append(Person(id: UUID().uuidString, name: name, voice: voice)) }
         voices = v
+    }
+}
+
+// MARK: arama
+
+/// Bütün kayıtların sözlerinde arka planda arar. Her kaydın yalnızca düz metnini tutar; dosya değiştiyse yeniden okur.
+actor Scout {
+    static let shared = Scout()
+    struct Hit: Identifiable, Sendable { var id: Int; var start: Double; var end: Double; var text: String }
+    private var pages: [UUID: (stamp: Date, lines: [Hit])] = [:]
+
+    func find(_ q: String, in files: [(id: UUID, url: URL)]) -> [UUID: [Hit]] {
+        var out: [UUID: [Hit]] = [:]
+        for f in files {
+            if Task.isCancelled { return [:] }
+            let h = autoreleasepool { lines(f.id, f.url).filter { $0.text.localizedStandardContains(q) } }
+            if !h.isEmpty { out[f.id] = h }
+        }
+        return out
+    }
+    private func lines(_ id: UUID, _ u: URL) -> [Hit] {
+        guard let stamp = (try? FileManager.default.attributesOfItem(atPath: u.path))?[.modificationDate] as? Date else { pages[id] = nil; return [] }
+        if let p = pages[id], p.stamp == stamp { return p.lines }
+        let t = (try? Data(contentsOf: u)).flatMap { try? Store.decoder.decode(Transcript.self, from: $0) }
+        let l = (t?.utterances ?? []).map { Hit(id: $0.id, start: $0.start, end: $0.end, text: $0.text) }
+        pages[id] = (stamp, l); return l
     }
 }
 

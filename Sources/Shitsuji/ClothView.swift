@@ -81,7 +81,14 @@ struct ClothView: View {
                 Button(L("Durdur", "Stop")) { pipe.cancel(id) }
             } else if pipe.queue.contains(id) { Text(L("Sırada", "Queued")).font(.label(14)).foregroundStyle(Tone.soft) }
             else if let p = r.problem { Text(p).font(.label(14)).foregroundStyle(Tone.red).lineLimit(2); Button(L("Yeniden dene", "Try again")) { pipe.enqueue(id) } }
-            else if let t = store.transcript(id) { People(id: id, t: t) }
+            else if let t = store.transcript(id) {
+                if t.unsplit == true {
+                    Text(L("Sesler ayrılamadı", "Speakers couldn't be told apart")).font(.label(14)).foregroundStyle(Tone.red)
+                        .help(L("Konuşmacı modeli indirilemedi ya da açılamadı. İnternete bağlanıp baştan dinlet.", "The speaker model couldn't be downloaded or opened. Connect to the internet and transcribe again."))
+                    Button(L("Baştan dinle", "Transcribe again")) { pipe.redo(id) }
+                }
+                People(id: id, t: t)
+            }
         }
     }
 

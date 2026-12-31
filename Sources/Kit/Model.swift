@@ -53,6 +53,8 @@ public struct Transcript: Codable, Sendable {
     public var engine: String
     public var speakers: [Person]
     public var utterances: [Utterance]
+    /// Konuşmacı modeli çalışamadıysa true: karşı taraftaki herkes tek kişi görünür.
+    public var unsplit: Bool?
     public init(language: String, engine: String, speakers: [Person], utterances: [Utterance]) {
         self.language = language; self.engine = engine; self.speakers = speakers; self.utterances = utterances
     }
@@ -99,7 +101,8 @@ public struct Summary: Codable, Sendable {
 
 /// Uygulama işi JSON dosyası olarak yazar, yardımcı süreç stdout'a satır satır ilerleme basar.
 public struct EarJob: Codable, Sendable {
-    public enum Mode: String, Codable, Sendable { case transcribe, verify, clean }
+    /// prepare: konuşmacı modelini indirir; kayıt gerekmez.
+    public enum Mode: String, Codable, Sendable { case transcribe, verify, clean, prepare }
     public var mode: Mode = .transcribe
     /// Stereo dosya (sol mikrofon, sağ sistem) ya da ayrı iki dosya.
     public var stereo: String?

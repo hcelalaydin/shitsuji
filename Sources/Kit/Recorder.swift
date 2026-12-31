@@ -122,20 +122,21 @@ public final class Recorder: @unchecked Sendable {
             guard let self else { return }
             let list = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
             guard let first = list.first(where: { $0.mDataByteSize > 0 }) else { return }
-            let n = Int(first.mDataByteSize) / 4 / Int(max(1, first.mNumberChannels))
+            let n = Self.frames(first)
             guard n > 0, let buf = AVAudioPCMBuffer(pcmFormat: inF, frameCapacity: AVAudioFrameCount(n)) else { return }
             buf.frameLength = AVAudioFrameCount(n)
             let L = buf.floatChannelData![0], R = buf.floatChannelData![1]
             vDSP_vclr(L, 1, vDSP_Length(n)); vDSP_vclr(R, 1, vDSP_Length(n))
             // Mikrofon: ilk akışın ilk kanalı.
+            // Aygıt değişirken akışların boyu ayrı düşebilir: her akıştan ancak kendi taşıdığı kadar okunur.
             if micStreams > 0, let b = list.first, let d = b.mData {
-                cblas_scopy_(n, d.assumingMemoryBound(to: Float.self), Int(b.mNumberChannels), L)
+                cblas_scopy_(min(n, Self.frames(b)), d.assumingMemoryBound(to: Float.self), Int(b.mNumberChannels), L)
             }
             // Sistem: cihaz akışlarından sonra gelen dinleme akışı; kanalların ortalaması.
             if list.count > anchorInputs, let b = list.last, let d = b.mData {
-                let c = Int(max(1, b.mNumberChannels)), p = d.assumingMemoryBound(to: Float.self)
-                for k in 0..<c { vDSP_vadd(R, 1, p + k, vDSP_Stride(c), R, 1, vDSP_Length(n)) }
-                var g = 1 / Float(c); vDSP_vsmul(R, 1, &g, R, 1, vDSP_Length(n))
+                let c = Int(max(1, b.mNumberChannels)), p = d.assumingMemoryBound(to: Float.self), m = vDSP_Length(min(n, Self.frames(b)))
+                for k in 0..<c { vDSP_vadd(R, 1, p + k, vDSP_Stride(c), R, 1, m) }
+                var g = 1 / Float(c); vDSP_vsmul(R, 1, &g, R, 1, m)
             }
             if self.muted { vDSP_vclr(L, 1, vDSP_Length(n)) }
             var a: Float = 0, b: Float = 0
@@ -151,6 +152,8 @@ public final class Recorder: @unchecked Sendable {
         let s3 = AudioDeviceStart(aggregate, proc)
         if s3 != noErr { teardown(); try ok(s3, L("Kayıt başlatılamadı", "Couldn't start recording")) }
     }
+
+    private static func frames(_ b: AudioBuffer) -> Int { Int(b.mDataByteSize) / 4 / Int(max(1, b.mNumberChannels)) }
 
     private var lastGen = 0        // disk kuyruğunda
     private func append(_ buf: AVAudioPCMBuffer, host: UInt64, gen: Int, conv: AVAudioConverter?, outF: AVAudioFormat) {

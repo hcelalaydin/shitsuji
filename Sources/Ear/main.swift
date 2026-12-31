@@ -14,6 +14,8 @@ do {
         try JSONEncoder().encode(r.track).write(to: work.appending(path: "track.json"))
         try Clean.render(job, r, to: work.appending(path: "play.m4a"))
         try Clean.pair(r, to: work.appending(path: "pair.m4a"))
+    case .prepare:
+        try await Who.prepare()
     case .transcribe:
         let o = try await Transcribe.run(job)
         try JSONEncoder().encode(o).write(to: work.appending(path: "result.json"))

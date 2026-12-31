@@ -104,6 +104,27 @@ final class EchoTests: XCTestCase {
         XCTAssertEqual(t.delay(at: 65), 0.280, accuracy: 0.006)
     }
 
+    /// Blokların birleştiği yerde ses ne tıklamalı ne de kısılmalı.
+    func testBlocksJoinWithoutClicksOrFades() throws {
+        let one = [Float](repeating: 0.5, count: 5_000)
+        var tail: [Float]?
+        let joined = (0..<3).flatMap { _ in Canceller.join(one, after: &tail, fade: 2_048) }
+        XCTAssertEqual(joined.count, 3 * (5_000 - 2_048))
+        for x in joined { XCTAssertEqual(x, 0.5, accuracy: 1e-5) }
+        // Yankısız uzun kayıt: çıkan ses girenle aynı olmalı, ilk örnekten son bloğa kadar.
+        let sr = 16_000, n = 40 * sr, x = (0..<n).map { Float(sin(2 * .pi * 440 * Double($0) / Double(sr)) * 0.3) }, out = dir.appending(path: "j")
+        try Canceller.run(mic: file(x, "jm"), reference: file([Float](repeating: 0, count: n), "js"), cuts: [], to: out, linearOnly: true) { _ in }
+        let y = try Samples(url: out).read(0, n)
+        XCTAssertLessThan(zip(x, y).dropLast(sr).map { abs($0 - $1) }.max()!, 0.01)
+    }
+
+    func testOtherLanguageFollowsTheVotes() {
+        XCTAssertEqual(Lang.other(than: "tr", votes: ["tr": 2, "az": 0.4]), "en")
+        XCTAssertEqual(Lang.other(than: "de", votes: ["de": 2]), "en")
+        XCTAssertEqual(Lang.other(than: "en", votes: ["en": 2, "cy": 0.03]), "tr")
+        XCTAssertEqual(Lang.other(than: "en", votes: ["en": 2, "de": 0.6]), "de")
+    }
+
     /// Yankı düşmeli, aynı anda konuşan kişinin sesi kalmalı.
     func testCancellerRemovesEchoAndKeepsTheVoice() throws {
         let sr = 16_000, n = 30 * sr, far = voice(n, seed: 11)

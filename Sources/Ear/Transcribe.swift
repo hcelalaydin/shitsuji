@@ -26,7 +26,7 @@ enum Transcribe {
             for (_, s, c) in parts { votes.merge(ear.language(s, c)) { $0 + $1 } }
             main = votes.max { $0.value < $1.value }?.key ?? "tr"
         }
-        let other = main == "tr" ? "en" : "tr"
+        let other = Lang.other(than: main, votes: votes)
 
         let total = parts.reduce(0) { $0 + $1.2.reduce(0) { $0 + $1.count } }
         var done = 0
@@ -55,17 +55,17 @@ enum Transcribe {
 
         // Kim konuştu?
         Signal(stage: "who", progress: 0).emit()
-        var speakers: [Person] = [], lines: [Utterance] = []
+        var speakers: [Person] = [], lines: [Utterance] = [], unsplit = false
         if let w = heard[.system], !w.isEmpty {
             let r = try await Who.separate(sound.system, w, job: job, prefix: "s", first: 1)
-            speakers += r.speakers; lines += r.lines
+            speakers += r.speakers; lines += r.lines; unsplit = r.unsplit
         }
         Signal(stage: "who", progress: 0.7).emit()
         if let w = heard[.mic], !w.isEmpty {
             var mine: [Utterance]
             if job.room {
                 let r = try await Who.separate(sound.mic, w, job: job, prefix: "m", first: speakers.count + 1)
-                speakers += r.speakers; mine = r.lines
+                speakers += r.speakers; mine = r.lines; unsplit = unsplit || r.unsplit
             } else {
                 mine = Who.lines(w.map { ($0, "me") }, .mic)
             }
@@ -82,7 +82,9 @@ enum Transcribe {
         speakers.removeAll { !used.contains($0.id) }
         guard !lines.isEmpty else { throw Sound.Failure(L("Kayıtta anlaşılır konuşma yok.", "No understandable speech in the recording.")) }
         let engine = job.whisper.replacingOccurrences(of: "ggml-", with: "whisper ").replacingOccurrences(of: ".bin", with: "")
-        return Output(transcript: Transcript(language: main, engine: engine, speakers: speakers, utterances: lines), track: sound.track)
+        var t = Transcript(language: main, engine: engine, speakers: speakers, utterances: lines)
+        if unsplit { t.unsplit = true }
+        return Output(transcript: t, track: sound.track)
     }
 
     static func autoreleasepoolThrowing(_ f: () throws -> Void) throws { try autoreleasepool { try f() } }
@@ -110,18 +112,26 @@ enum Transcribe {
 }
 
 enum Who {
-    static func separate(_ s: Samples, _ words: [Word], job: EarJob, prefix: String, first: Int) async throws -> (speakers: [Person], lines: [Utterance]) {
+    /// Konuşmacı modelini (~35 MB) önceden indirir; ilk kayıt internetsiz de işlensin.
+    static func prepare() async throws { try await OfflineDiarizerManager(config: OfflineDiarizerConfig()).prepareModels() }
+
+    /// Sesler ayrılamazsa transkript çöpe gitmez: herkes tek konuşmacı olur ve kayıt bunu söyler.
+    static func separate(_ s: Samples, _ words: [Word], job: EarJob, prefix: String, first: Int) async throws -> (speakers: [Person], lines: [Utterance], unsplit: Bool) {
+        let ch: Channel = prefix == "m" ? .mic : .system
+        func single(_ unsplit: Bool) -> (speakers: [Person], lines: [Utterance], unsplit: Bool) {
+            let id = prefix + "1"
+            return ([Person(id: id, name: L("Konuşmacı \(first)", "Speaker \(first)"))], lines(words.map { ($0, id) }, ch), unsplit)
+        }
         var cfg = OfflineDiarizerConfig()
         cfg.postProcessing.exclusiveSegments = true
         if let n = job.speakers { cfg.clustering.numSpeakers = n }
         let m = OfflineDiarizerManager(config: cfg)
-        try await m.prepareModels()
-        let r = try await m.process(audio: s.read(0, s.count))
+        let r: DiarizationResult
+        do { try await m.prepareModels(); r = try await m.process(audio: s.read(0, s.count)) }
+        catch OfflineDiarizationError.noSpeechDetected { return single(false) }
+        catch { NSLog("Shitsuji: konuşmacılar ayrılamadı: \(error.localizedDescription)"); return single(true) }
         let segs = r.segments.map { (a: Double($0.startTimeSeconds), b: Double($0.endTimeSeconds), id: $0.speakerId) }.sorted { $0.a < $1.a }
-        guard !segs.isEmpty else {
-            let id = prefix + "1"
-            return ([Person(id: id, name: L("Konuşmacı \(first)", "Speaker \(first)"))], lines(words.map { ($0, id) }, .system))
-        }
+        guard !segs.isEmpty else { return single(false) }
         // Her kelimeye en yakın konuşmacı dilimi.
         var j = 0
         var tagged: [(Word, String)] = words.map { w in
@@ -152,7 +162,7 @@ enum Who {
                 people.append(Person(id: sid, name: L("Konuşmacı \(first + i)", "Speaker \(first + i)"), voice: v))
             }
         }
-        return (people, lines(tagged.map { ($0.0, map[$0.1]!) }, prefix == "m" ? .mic : .system))
+        return (people, lines(tagged.map { ($0.0, map[$0.1]!) }, ch), false)
     }
 
     /// Cümle ortasında bir-iki kelimelik konuşmacı sıçraması ölçüm hatasıdır.

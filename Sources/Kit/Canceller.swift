@@ -120,7 +120,8 @@ public enum Canceller {
                         let v = UnsafeRawPointer(W.baseAddress! + t).loadUnaligned(as: SIMD8<Float>.self)
                         sr += v * (a * p + c * q); si += v * (a * q - c * p); t += 8
                     }
-                    let r = Double(sr.sum()), s = Double(si.sum())
+                    var r = Double(sr.sum()), s = Double(si.sum())
+                    while t < F { r += Double(W[t] * (ai[t] * aj[t] + bi[t] * bj[t])); s += Double(W[t] * (ai[t] * bj[t] - bi[t] * aj[t])); t += 1 }
                     A[(i * L + j) * 2] = r; A[(i * L + j) * 2 + 1] = s
                     A[(j * L + i) * 2] = r; A[(j * L + i) * 2 + 1] = -s
                 }
@@ -195,6 +196,14 @@ public enum Canceller {
         }
     }
 
+    /// Bloğu öncekinin taşan ucuna çapraz geçişle bağlar. İlk bloğun öncesi yoktur, olduğu gibi başlar.
+    static func join(_ p: [Float], after tail: inout [Float]?, fade: Int) -> [Float] {
+        var head = p
+        if let tail { for q in 0..<min(fade, p.count - fade) { let u = Float(q) / Float(fade); head[q] = p[q] * u + tail[q] * (1 - u) } }
+        tail = Array(p.suffix(fade))
+        return Array(head.dropLast(fade))
+    }
+
     /// Uzun kayıt: bloklar paralel, çapraz geçişle birleşir.
     /// `reference(başlangıç, adet)` hizalı sistem sesini verir.
     public static func run(mic: Samples, reference: Samples, cuts: [Double], to out: URL, linearOnly: Bool = false, progress: @escaping (Double) -> Void) throws {
@@ -235,7 +244,7 @@ public enum Canceller {
 
         // 2. geçiş
         let w = try SampleWriter(out); defer { w.close() }
-        var tail = [Float](repeating: 0, count: fade)
+        var tail: [Float]?
         let wave = 16
         var i = 0
         while i < blocks.count {
@@ -254,12 +263,7 @@ public enum Canceller {
                     }
                 }
             }
-            for p in pieces {
-                var head = p
-                for q in 0..<min(fade, p.count - fade) { let u = Float(q) / Float(fade); head[q] = p[q] * (i == 0 && q == 0 ? 1 : u) + tail[q] * (1 - u) }
-                tail = Array(p.suffix(fade))
-                try w.write(Array(head.dropLast(fade)))
-            }
+            for p in pieces { try w.write(join(p, after: &tail, fade: fade)) }
             i += c
             progress(Double(i) / Double(blocks.count))
         }

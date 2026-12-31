@@ -97,26 +97,47 @@ final class ModelRoom {
             var failure: String?
             do {
                 try fm.createDirectory(at: root, withIntermediateDirectories: true)
-                for p in e.pieces + (e.kind == .ears ? [Engine.voice] : []) where !whole(p) {
+                for p in e.pieces where !whole(p) {
                     let before = done(e) - (size(part(p)) ?? 0), began = Date(), had = size(part(p)) ?? 0, id = e.id
-                    try await Fetch(to: part(p)) { n in
+                    try await fetch(p) { n in
                         Task { @MainActor in
-                            guard self.loads[id]?.running == true, p != Engine.voice else { return }
+                            guard self.loads[id]?.running == true else { return }
                             self.loads[id]?.done = before + n; self.loads[id]?.speed = Double(n - had) / max(0.5, Date().timeIntervalSince(began))
                         }
-                    }.run(URL(string: p.link)!)
-                    let got = size(part(p)) ?? 0
-                    guard p.bytes == 0 || got == p.bytes else {
-                        if got > p.bytes { try? fm.removeItem(at: part(p)) }
-                        throw Sound.Failure(L("Dosya beklenen boyda gelmedi; yeniden dene.", "The file didn't arrive at the expected size; try again."))
                     }
-                    try fm.moveItem(at: part(p), to: root.appending(path: p.file))
                 }
+                if e.kind == .ears { try await companions() }
             } catch is CancellationError {} catch let x as URLError where x.code == .cancelled {} catch { failure = error.localizedDescription }
             tasks[e.id] = nil; loads[e.id] = nil
             if let failure { loads[e.id] = Load(done: done(e), total: e.bytes, running: false, failure: failure) }
             refresh()
         }
+    }
+    private func fetch(_ p: Engine.Piece, on: @escaping @Sendable (Int64) -> Void) async throws {
+        try await Fetch(to: part(p), on: on).run(URL(string: p.link)!)
+        let got = size(part(p)) ?? 0
+        guard p.bytes == 0 || got == p.bytes else {
+            if got > p.bytes { try? fm.removeItem(at: part(p)) }
+            throw Sound.Failure(L("Dosya beklenen boyda gelmedi; yeniden dene.", "The file didn't arrive at the expected size; try again."))
+        }
+        try fm.moveItem(at: part(p), to: root.appending(path: p.file))
+    }
+
+    @ObservationIgnored private var escort: Task<Void, Error>?
+    /// Her dinleme modelinin yanında gereken iki küçük model: ses algılama (şart) ve konuşmacı ayırma (inmezse kayıt yine yazıya dökülür).
+    func companions() async throws {
+        if let escort { return try await escort.value }
+        let t = Task {
+            try fm.createDirectory(at: root, withIntermediateDirectories: true)
+            if !whole(Engine.voice) { try await fetch(Engine.voice) { _ in } }
+            let f = fm.temporaryDirectory.appending(path: "shitsuji-prepare-\(UUID().uuidString).json")
+            defer { try? fm.removeItem(at: f) }
+            var j = EarJob(work: fm.temporaryDirectory.path, models: root.path); j.mode = .prepare
+            try JSONEncoder().encode(j).write(to: f)
+            do { try await Helper().run("Ear", [f.path]) { _ in } } catch { NSLog("Shitsuji: konuşmacı modeli hazırlanamadı: \(error.localizedDescription)") }
+        }
+        escort = t; defer { escort = nil }
+        try await t.value
     }
     func pause(_ e: Engine) { loads[e.id]?.running = false; tasks[e.id]?.cancel() }
 
@@ -147,6 +168,7 @@ final class ModelRoom {
         let sizes = key == base ? [size(u) ?? 0] : ((try? fm.contentsOfDirectory(at: u.deletingLastPathComponent(), includingPropertiesForKeys: nil)) ?? [])
             .filter { $0.deletingPathExtension().lastPathComponent.replacingOccurrences(of: #"-\d{5}-of-"#, with: "-#-of-", options: .regularExpression) == key }.map { size($0) ?? 0 }
         own.append(Engine(id: u.path, kind: k, name: base.replacingOccurrences(of: #"-00001-of-\d+"#, with: "", options: .regularExpression), note: L("Kendi dosyan", "Your own file"), local: u.path, localBytes: sizes.reduce(0, +))); keep()
+        if k == .ears { Task { try? await companions() } }
     }
     func add(_ v: Hub.Variant, from repo: String) {
         let per = v.files.count == 1 ? v.bytes : 0
