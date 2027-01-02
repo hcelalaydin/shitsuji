@@ -15,3 +15,6 @@ It does not run on iPhone, iPad or Intel Macs.
 
 Audio, text and summaries stay on your Mac unless you choose AssemblyAI or a cloud model yourself.
 Remember to tell people that you are recording.
+
+Commercial use requires prior written permission from @hcelalaydin. See LICENSE.
+https://github.com/hcelalaydin/shitsuji/issues/new

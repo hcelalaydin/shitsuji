@@ -1,21 +1,46 @@
-MIT License
+Shitsuji Noncommercial License 1.0
 
-Copyright (c) 2026 hcelalaydin
+Copyright (c) 2026-2027 hcelalaydin (https://github.com/hcelalaydin)
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Scope
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+This license covers the Shitsuji source code, binaries, assets and documentation
+distributed under it (the "Software"). Third-party components and models retain
+their own licenses. This license does not revoke rights granted in earlier MIT
+releases, including v2.1.0 and v2.1.1. See LICENSE-MIT.txt for the original
+notice and terms applicable to material obtained under that license.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Noncommercial use
+
+You may use, copy, modify and distribute the Software, in whole or in part,
+free of charge, solely for noncommercial purposes. Include this license and
+all copyright and license notices with every copy or substantial portion you
+distribute. Identify changes you make and keep these conditions on the
+Software in any modified version you distribute.
+
+Commercial use requires prior written permission
+
+Before any commercial use, you must obtain written permission from the
+copyright holder (GitHub @hcelalaydin). This applies to the original Software,
+modified versions and any portions incorporated into other works.
+
+Commercial use includes use in the operations of a for-profit business
+(including internal meetings), use for paid work or client services, sale,
+rental, paid distribution, and use in a product or service intended to
+generate revenue or commercial advantage. This applies even if the Software
+itself is offered free of charge.
+
+To request permission, open an issue at
+https://github.com/hcelalaydin/shitsuji/issues/new
+and describe the proposed use without disclosing confidential information.
+A request alone grants no permission. Any permission applies only within
+the scope expressly granted in writing by the copyright holder.
+
+All rights not expressly granted are reserved.
+
+Warranty and liability
+
+The Software is provided as is, without warranties of any kind, including
+merchantability, fitness for a particular purpose and noninfringement.
+To the extent permitted by law, the authors and copyright holders are not
+liable for any claims, damages or losses arising from the Software or its use.

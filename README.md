@@ -2,6 +2,8 @@
 
 [Türkçe](README.tr.md)
 
+> Commercial use, including internal business meetings and paid client work, requires [prior written permission from @hcelalaydin](https://github.com/hcelalaydin/shitsuji/issues/new).
+
 Hi! I wanted proper notes from my meetings without my data leaving my computer. When Claude Fable came out, this was the first big app I tried to build with it, and it turned out to be much harder than it looks. I spent a few weeks on it, made it far too complicated and gave up. Months later I sat down with it one more time, and this is the result. Shitsuji (執事) means "butler" in Japanese.
 
 ![All recordings; every meeting is drawn as a kilim](docs/shelf.png)
@@ -50,4 +52,6 @@ swift test --scratch-path .build/test -Xswiftc -O
 
 There are three processes, so a crashing model can't take the recording down with it: `Shitsuji` (interface and recording), `Ear` (echo removal, [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [FluidAudio](https://github.com/FluidInference/FluidAudio)) and `Mind` ([llama.cpp](https://github.com/ggml-org/llama.cpp)). Shared logic is in `Sources/Kit`. Code comments are in Turkish. The meetings in the screenshots are made up and come from `scripts/demo.py`.
 
-[MIT](LICENSE) licence. The models have their own licences.
+## License
+
+The [Shitsuji Noncommercial License](LICENSE) allows free noncommercial use, modification and redistribution under its terms. Earlier MIT releases, including v2.1.0 and v2.1.1, retain their [MIT terms](LICENSE-MIT.txt). Third-party components and models have their own licenses.

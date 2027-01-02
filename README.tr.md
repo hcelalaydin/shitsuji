@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+> Şirket içi toplantılar ve ücretli müşteri işleri dahil her türlü ticari kullanım için [@hcelalaydin’den önceden yazılı izin alman gerekir](https://github.com/hcelalaydin/shitsuji/issues/new).
+
 Merhaba! Toplantı notlarım düzgün tutulsun ama verim de bilgisayarımdan çıkmasın istiyordum. Claude Fable çıktığında onunla yapmaya giriştiğim ilk büyük uygulama buydu, sandığımdan çok daha zormuş. Birkaç hafta uğraştım, gereksiz yere karmaşıklaştırdım ve bıraktım. Aylar sonra son bir kez daha başına oturdum, ortaya bu çıktı. Shitsuji (執事) Japoncada "kâhya" demek.
 
 ![Bütün kayıtlar; her toplantı bir kilim olarak çiziliyor](docs/shelf.png)
@@ -50,4 +52,6 @@ swift test --scratch-path .build/test -Xswiftc -O
 
 Bir model çökerse kayıt etkilenmesin diye üç ayrı süreç var: `Shitsuji` (arayüz ve kayıt), `Ear` (yankı temizliği, [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [FluidAudio](https://github.com/FluidInference/FluidAudio)) ve `Mind` ([llama.cpp](https://github.com/ggml-org/llama.cpp)). Ortak mantık `Sources/Kit` içinde. Görüntülerdeki toplantılar uydurma, `scripts/demo.py` ile üretiliyor.
 
-[MIT](LICENSE) lisanslı. Modellerin kendi lisansları var.
+## Lisans
+
+[Shitsuji lisansı](LICENSE) kapsamında ticari olmayan amaçlarla uygulamayı ücretsiz kullanabilir, değiştirebilir ve lisans koşullarına uyarak paylaşabilirsin. v2.1.0 ve v2.1.1 dahil daha önce MIT ile yayımlanan sürümlerde [MIT koşulları](LICENSE-MIT.txt) geçerlidir. Üçüncü taraf bileşenlerin ve modellerin kendi lisansları vardır.

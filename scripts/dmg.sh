@@ -14,6 +14,6 @@ done
 for f in Frameworks/whisper.framework Frameworks/llama.framework MacOS/Ear MacOS/Mind; do codesign --force -s - "$A/Contents/$f"; done
 codesign --force --entitlements App/app.entitlements -s - "$A"; codesign --verify --deep --strict "$A"
 ! LC_ALL=C grep -rqaF -e "$HOME" -e "Apple Development" -e "Developer ID" "$A" || { echo "pakette kişisel iz kaldı"; exit 1; }
-cp "App/Read me first.txt" "App/Önce oku.txt" "$T/dmg/"; ln -s /Applications "$T/dmg/Applications"
+cp LICENSE LICENSE-MIT.txt "App/Read me first.txt" "App/Önce oku.txt" "$T/dmg/"; ln -s /Applications "$T/dmg/Applications"
 rm -f "$O"; hdiutil create -volname "Shitsuji" -srcfolder "$T/dmg" -fs APFS -format ULMO -quiet "$O"
 echo "hazır: $O ($(du -h "$O" | cut -f1))"

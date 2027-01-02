@@ -16,3 +16,6 @@ iPhone, iPad ve Intel Mac'te çalışmaz.
 Ses, yazı ve özet Mac'inde kalır; AssemblyAI'ı ya da bir bulut modelini kendin seçmedikçe
 dışarı gönderilmez.
 Toplantıdakilere kayıt aldığını söylemeyi unutma.
+
+Ticari kullanım için önceden @hcelalaydin’den yazılı izin almalısın. Ayrıntılar LICENSE dosyasında.
+https://github.com/hcelalaydin/shitsuji/issues/new
